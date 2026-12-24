@@ -1,94 +1,87 @@
-# RakitDS
+# AlgodatLibrary
 
-Library Java untuk struktur data dan algoritma dasar. Seluruh struktur dirakit dari nol: tidak memakai koleksi `java.util` seperti `ArrayList` atau `HashMap`, dan tidak butuh library luar.
+Library Java sederhana untuk tugas akhir mata kuliah Algoritma dan Struktur Data. Semua struktur data dibuat sendiri, tanpa koleksi `java.util` dan tanpa library luar.
 
-Proyek akhir mata kuliah Algoritma dan Struktur Data.
-**[AZZAHRA SHAFIRA RACHMAN] · [F1D02510040] · [A 2025]**
+**Azzahra Shafira Rachman · F1D02510040 · A 2025**
 
-| Dokumen | Isi |
-| --- | --- |
-| [Laporan teknis](docs/LAPORAN.md) | Rancangan, kompleksitas, pengujian, dan evaluasi |
-| [Dokumentasi API](docs/API.md) | Semua kelas dan method publik beserta contohnya |
+## Isi
 
-## Isi library
-
-| Package | Kelas | Topik |
+| Topik | Kelas | Yang bisa dilakukan |
 | --- | --- | --- |
-| `rakit.list` | `LinearList`, `SinglyLinkedList`, `DoublyLinkedList`, `CircularLinkedList` | Linked list |
-| `rakit.stack` | `Stack`, `LinkedStack`, `ArrayStack`, `Expression` | Stack, infix ke postfix |
-| `rakit.queue` | `Queue`, `LinkedQueue`, `ArrayQueue`, `PriorityQueue` | Queue |
-| `rakit.heap` | `BinaryHeap` | Min-heap dan max-heap |
-| `rakit.sort` | `Sorter`, `BubbleSort`, `SelectionSort`, `InsertionSort`, `MergeSort`, `QuickSort`, `HeapSort` | Sorting |
-| `rakit.tree` | `BinarySearchTree` | Tree dan traversal |
-| `rakit.graph` | `Graph`, `Edge`, `Traversal`, `ShortestPath`, `SpanningTree`, `DisjointSet` | BFS, DFS, siklus, Dijkstra, Kruskal, Prim |
+| [Linked list](src/rakit/list) | `SinglyLinkedList` | tambah, sisip, hapus, cari, balik |
+| [Stack](src/rakit/stack) | `Stack`, `LinkedStack` | push, pop, peek |
+| [Queue](src/rakit/queue) | `Queue`, `LinkedQueue` | enqueue, dequeue, peek |
+| [Sorting](src/rakit/sort) | `Sorting` | bubble, selection, insertion, merge, quick |
+| [Tree](src/rakit/tree) | `BinarySearchTree` | tambah, cari, hapus, empat traversal |
+| [Graph](src/rakit/graph) | `Graph` | BFS, DFS, Dijkstra, Prim |
 
-## Menjalankan
+Klik nama topik untuk melihat dokumentasi API-nya.
 
-Butuh JDK 17 atau lebih baru (cek dengan `javac -version`).
+## Cara menjalankan
 
-Windows (PowerShell atau CMD):
+Butuh JDK 17 atau lebih baru.
+
+Windows:
 
 ```bat
 .\build.bat
-java -jar out\rakit-ds-1.0.0.jar
+java -jar out\algodat-library.jar
 ```
 
-Linux, macOS, atau Git Bash:
+Linux atau macOS:
 
 ```bash
 bash build.sh
-java -jar out/rakit-ds-1.0.0.jar
+java -jar out/algodat-library.jar
 ```
 
-Skrip build melakukan kompilasi, menjalankan semua pengujian, lalu membuat JAR. Jika ada pengujian yang gagal, JAR tidak dibuat.
+`build` melakukan kompilasi, menjalankan pengujian, lalu membuat JAR. JAR tersebut menjalankan demo semua topik.
 
-Demo satu topik saja (`list`, `stack`, `queue`, `sort`, `tree`, atau `graph`):
-
-```bash
-java -jar out/rakit-ds-1.0.0.jar graph
-```
-
-Mengulang pengukuran yang ada di laporan (di Windows, ganti `:` dengan `;` dan pakai tanda kutip: `"out/main;out/test"`):
-
-```bash
-java -cp out/main:out/test rakit.bench.Benchmark
-```
-
-## Memakai di proyek lain
-
-Simpan kode ini sebagai `Coba.java` di folder yang sama dengan file JAR:
+## Contoh
 
 ```java
-import rakit.graph.Graph;
-import rakit.graph.ShortestPath;
+import rakit.stack.LinkedStack;
+import rakit.stack.Stack;
 
 public class Coba {
     public static void main(String[] args) {
-        Graph<String> peta = Graph.undirected();
-        peta.addEdge("Rumah", "Pasar", 4);
-        peta.addEdge("Rumah", "Masjid", 1);
-        peta.addEdge("Masjid", "Pasar", 2);
-
-        ShortestPath<String> rute = new ShortestPath<>(peta, "Rumah");
-        System.out.println(rute.pathTo("Pasar"));     // [Rumah, Masjid, Pasar]
-        System.out.println(rute.distanceTo("Pasar")); // 3.0
+        Stack<String> stack = new LinkedStack<>();
+        stack.push("a");
+        stack.push("b");
+        System.out.println(stack.pop()); // b
     }
 }
 ```
 
-```bash
-java -cp rakit-ds-1.0.0.jar Coba.java
-```
+Simpan sebagai `Coba.java` di folder ini, lalu jalankan `java -cp out/algodat-library.jar Coba.java`.
+
+## Pengujian
+
+`TestAll` berisi 93 pemeriksaan: operasi normal, struktur kosong, indeks salah, data kembar, dan graph terputus. Hasil sorting dibandingkan dengan `Arrays.sort` dari Java.
+
+| Topik | Pemeriksaan | Hasil |
+| --- | ---: | --- |
+| Linked list | 15 | Lulus |
+| Stack | 6 | Lulus |
+| Queue | 6 | Lulus |
+| Sorting | 35 | Lulus |
+| Tree | 15 | Lulus |
+| Graph | 16 | Lulus |
+| **Total** | **93** | **Lulus** |
 
 ## Susunan folder
 
 ```text
-rakit-ds/
-├── src/rakit/      kode library (7 package)
-├── demo/rakit/     contoh pemakaian
-├── test/rakit/     pengujian otomatis
-├── bench/rakit/    pengukuran untuk laporan
-├── docs/           laporan dan dokumentasi API
-├── build.sh        build untuk Linux, macOS, Git Bash
-└── build.bat       build untuk Windows
+AlgodatLibrary/
+├── src/rakit/
+│   ├── list/      linked list
+│   ├── stack/     stack
+│   ├── queue/     queue
+│   ├── sort/      sorting
+│   ├── tree/      binary search tree
+│   ├── graph/     graph
+│   ├── demo/      contoh pemakaian
+│   └── test/      pengujian
+├── build.bat      build untuk Windows
+└── build.sh       build untuk Linux dan macOS
 ```

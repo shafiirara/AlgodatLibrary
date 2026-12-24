@@ -3,39 +3,36 @@ package rakit.list;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
-/**
- * Linked list satu arah. Setiap node hanya mengenal node sesudahnya.
- *
- * <p>Invarian: jika kosong, head dan tail bernilai null; jika tidak kosong,
- * tail.next selalu null.
- */
-public final class SinglyLinkedList<T> extends BaseList<T> {
+/** Linked list satu arah: setiap node hanya mengenal node sesudahnya. */
+public class SinglyLinkedList<T> implements Iterable<T> {
 
-    private static final class Node<T> {
+    private static class Node<T> {
         T value;
         Node<T> next;
 
-        Node(T value, Node<T> next) {
+        Node(T value) {
             this.value = value;
-            this.next = next;
         }
     }
 
     private Node<T> head;
     private Node<T> tail;
+    private int size;
 
-    @Override
+    /** Menambah di depan, O(1). */
     public void addFirst(T value) {
-        head = new Node<>(value, head);
+        Node<T> node = new Node<>(value);
+        node.next = head;
+        head = node;
         if (tail == null) {
-            tail = head;
+            tail = node;
         }
         size++;
     }
 
-    @Override
+    /** Menambah di belakang, O(1) karena tail disimpan. */
     public void addLast(T value) {
-        Node<T> node = new Node<>(value, null);
+        Node<T> node = new Node<>(value);
         if (tail == null) {
             head = node;
         } else {
@@ -45,31 +42,35 @@ public final class SinglyLinkedList<T> extends BaseList<T> {
         size++;
     }
 
-    @Override
-    protected void insertMiddle(int index, T value) {
+    /** Menyisipkan di posisi index, O(n). */
+    public void insert(int index, T value) {
+        if (index == size) {
+            addLast(value);
+            return;
+        }
+        checkIndex(index);
+        if (index == 0) {
+            addFirst(value);
+            return;
+        }
         Node<T> before = nodeAt(index - 1);
-        before.next = new Node<>(value, before.next);
+        Node<T> node = new Node<>(value);
+        node.next = before.next;
+        before.next = node;
         size++;
     }
 
-    @Override
+    /** Mengambil nilai di posisi index, O(n). */
     public T get(int index) {
         checkIndex(index);
-        return index == size - 1 ? tail.value : nodeAt(index).value;
+        return nodeAt(index).value;
     }
 
-    @Override
-    public T set(int index, T value) {
-        checkIndex(index);
-        Node<T> node = nodeAt(index);
-        T old = node.value;
-        node.value = value;
-        return old;
-    }
-
-    @Override
+    /** Menghapus dan mengembalikan elemen pertama, O(1). */
     public T removeFirst() {
-        checkNotEmpty();
+        if (head == null) {
+            throw new NoSuchElementException("list kosong");
+        }
         T value = head.value;
         head = head.next;
         if (head == null) {
@@ -79,70 +80,86 @@ public final class SinglyLinkedList<T> extends BaseList<T> {
         return value;
     }
 
-    /** O(n): node sebelum tail harus dicari dari depan. */
-    @Override
-    public T removeLast() {
-        checkNotEmpty();
-        if (size == 1) {
+    /** Menghapus dan mengembalikan elemen di posisi index, O(n). */
+    public T remove(int index) {
+        checkIndex(index);
+        if (index == 0) {
             return removeFirst();
         }
-        T value = tail.value;
-        tail = nodeAt(size - 2);
-        tail.next = null;
-        size--;
-        return value;
-    }
-
-    @Override
-    protected T removeMiddle(int index) {
         Node<T> before = nodeAt(index - 1);
         T value = before.next.value;
         before.next = before.next.next;
+        if (before.next == null) {
+            tail = before;
+        }
         size--;
         return value;
     }
 
-    /** Membalik urutan daftar tanpa membuat node baru: O(n) waktu, O(1) memori. */
+    /** Posisi pertama sebuah nilai, atau -1 jika tidak ada, O(n). */
+    public int indexOf(T value) {
+        int index = 0;
+        for (T item : this) {
+            if (item.equals(value)) {
+                return index;
+            }
+            index++;
+        }
+        return -1;
+    }
+
+    /** Membalik urutan list, O(n). */
     public void reverse() {
         Node<T> previous = null;
         Node<T> current = head;
         tail = head;
         while (current != null) {
-            Node<T> following = current.next;
+            Node<T> next = current.next;
             current.next = previous;
             previous = current;
-            current = following;
+            current = next;
         }
         head = previous;
     }
 
-    @Override
-    public void clear() {
-        head = null;
-        tail = null;
-        size = 0;
+    public int size() {
+        return size;
     }
 
+    public boolean isEmpty() {
+        return size == 0;
+    }
+
+    /** Membuat list bisa dipakai di for-each. */
     @Override
     public Iterator<T> iterator() {
-        return new Iterator<>() {
-            private Node<T> cursor = head;
+        return new Iterator<T>() {
+            private Node<T> current = head;
 
             @Override
             public boolean hasNext() {
-                return cursor != null;
+                return current != null;
             }
 
             @Override
             public T next() {
-                if (cursor == null) {
+                if (current == null) {
                     throw new NoSuchElementException();
                 }
-                T value = cursor.value;
-                cursor = cursor.next;
+                T value = current.value;
+                current = current.next;
                 return value;
             }
         };
+    }
+
+    @Override
+    public String toString() {
+        String text = "";
+        for (T item : this) {
+            text += (text.isEmpty() ? "" : " -> ") + item;
+        }
+        return "[" + text + "]";
     }
 
     private Node<T> nodeAt(int index) {
@@ -151,5 +168,11 @@ public final class SinglyLinkedList<T> extends BaseList<T> {
             node = node.next;
         }
         return node;
+    }
+
+    private void checkIndex(int index) {
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException("index " + index + ", size " + size);
+        }
     }
 }

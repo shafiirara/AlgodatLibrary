@@ -1,173 +1,197 @@
 package rakit.graph;
 
-import java.util.Arrays;
-import java.util.Objects;
-import rakit.list.LinearList;
 import rakit.list.SinglyLinkedList;
+import rakit.queue.LinkedQueue;
+import rakit.queue.Queue;
 
-/**
- * Graf berbobot dengan adjacency list, bisa berarah atau tidak berarah.
- *
- * <p>Pemakai library bekerja dengan label simpul (misalnya nama kota). Di dalam,
- * setiap label diberi nomor 0, 1, 2, ... supaya algoritma bisa memakai array.
- *
- * @param <V> tipe label simpul
- */
-public final class Graph<V> {
+public class Graph {
 
-    /** Sisi versi internal yang memakai nomor simpul. */
-    record Arc(int from, int to, double weight) {
+    private static final int INFINITY = Integer.MAX_VALUE;
+
+    private final String[] names;
+    private final int[][] weights;
+
+    /** Membuat graph dengan simpul-simpul yang disebutkan, belum ada sisi. */
+    public Graph(String... names) {
+        this.names = names.clone();
+        this.weights = new int[names.length][names.length];
     }
 
-    private static final class Vertex {
-        final Object label;
-        final LinearList<Arc> outgoing = new SinglyLinkedList<>();
-
-        Vertex(Object label) {
-            this.label = label;
+    /** Menghubungkan dua simpul. Bobot harus lebih dari 0. */
+    public void connect(String a, String b, int weight) {
+        if (weight <= 0) {
+            throw new IllegalArgumentException("bobot harus lebih dari 0");
         }
-    }
-
-    private final boolean directed;
-    private final LinearList<Arc> arcs = new SinglyLinkedList<>();
-    private Vertex[] vertices = new Vertex[8];
-    private int vertexCount;
-
-    private Graph(boolean directed) {
-        this.directed = directed;
-    }
-
-    /** Membuat graf berarah kosong. */
-    public static <V> Graph<V> directed() {
-        return new Graph<>(true);
-    }
-
-    /** Membuat graf tidak berarah kosong. */
-    public static <V> Graph<V> undirected() {
-        return new Graph<>(false);
-    }
-
-    /** Menambah simpul. Mengembalikan false jika label sudah ada. */
-    public boolean addVertex(V label) {
-        Objects.requireNonNull(label, "label tidak boleh null");
-        if (find(label) >= 0) {
-            return false;
+        int from = indexOf(a);
+        int to = indexOf(b);
+        if (from == to) {
+            throw new IllegalArgumentException("simpul tidak bisa terhubung ke dirinya sendiri");
         }
-        if (vertexCount == vertices.length) {
-            vertices = Arrays.copyOf(vertices, vertexCount * 2);
-        }
-        vertices[vertexCount++] = new Vertex(label);
-        return true;
+        weights[from][to] = weight;
+        weights[to][from] = weight;
     }
 
-    /** Menambah sisi berbobot 1. */
-    public void addEdge(V from, V to) {
-        addEdge(from, to, 1);
-    }
-
-    /**
-     * Menambah sisi. Simpul yang belum ada dibuat otomatis.
-     *
-     * @throws IllegalArgumentException jika bobot NaN atau tak hingga
-     */
-    public void addEdge(V from, V to, double weight) {
-        if (Double.isNaN(weight) || Double.isInfinite(weight)) {
-            throw new IllegalArgumentException("bobot harus berupa angka berhingga");
-        }
-        addVertex(from);
-        addVertex(to);
-        Arc arc = new Arc(find(from), find(to), weight);
-        arcs.addLast(arc);
-        vertices[arc.from()].outgoing.addLast(arc);
-        if (!directed && arc.from() != arc.to()) {
-            vertices[arc.to()].outgoing.addLast(new Arc(arc.to(), arc.from(), weight));
-        }
-    }
-
-    /** Mengembalikan true jika simpul ada. */
-    public boolean containsVertex(V label) {
-        return find(label) >= 0;
-    }
-
-    /** Daftar simpul sesuai urutan ditambahkan. */
-    public LinearList<V> vertices() {
-        LinearList<V> result = new SinglyLinkedList<>();
-        for (int i = 0; i < vertexCount; i++) {
-            result.addLast(label(i));
+    /** Menelusuri melebar dengan queue: yang terdekat dikunjungi dulu. */
+    public SinglyLinkedList<String> bfs(String start) {
+        SinglyLinkedList<String> result = new SinglyLinkedList<>();
+        boolean[] visited = new boolean[names.length];
+        Queue<Integer> waiting = new LinkedQueue<>();
+        waiting.enqueue(indexOf(start));
+        visited[indexOf(start)] = true;
+        while (!waiting.isEmpty()) {
+            int current = waiting.dequeue();
+            result.addLast(names[current]);
+            for (int next = 0; next < names.length; next++) {
+                if (weights[current][next] > 0 && !visited[next]) {
+                    visited[next] = true;
+                    waiting.enqueue(next);
+                }
+            }
         }
         return result;
     }
 
-    /**
-     * Sisi yang keluar dari sebuah simpul.
-     *
-     * @throws IllegalArgumentException jika simpul tidak ada
-     */
-    public LinearList<Edge<V>> edgesFrom(V label) {
-        return toEdges(outgoing(indexOf(label)));
-    }
-
-    /** Semua sisi. Sisi tidak berarah hanya muncul satu kali. */
-    public LinearList<Edge<V>> edges() {
-        return toEdges(arcs);
-    }
-
-    /** Mengembalikan true jika graf berarah. */
-    public boolean isDirected() {
-        return directed;
-    }
-
-    /** Banyaknya simpul. */
-    public int vertexCount() {
-        return vertexCount;
-    }
-
-    /** Banyaknya sisi. */
-    public int edgeCount() {
-        return arcs.size();
-    }
-
-    // ---- Akses internal untuk algoritma di package ini ----
-
-    int indexOf(V label) {
-        int index = find(label);
-        if (index < 0) {
-            throw new IllegalArgumentException("simpul tidak ada: " + label);
-        }
-        return index;
-    }
-
-    @SuppressWarnings("unchecked") // label hanya diisi lewat addVertex(V)
-    V label(int index) {
-        return (V) vertices[index].label;
-    }
-
-    LinearList<Arc> outgoing(int index) {
-        return vertices[index].outgoing;
-    }
-
-    LinearList<Arc> arcs() {
-        return arcs;
-    }
-
-    Edge<V> toEdge(Arc arc) {
-        return new Edge<>(label(arc.from()), label(arc.to()), arc.weight());
-    }
-
-    private LinearList<Edge<V>> toEdges(LinearList<Arc> source) {
-        LinearList<Edge<V>> result = new SinglyLinkedList<>();
-        for (Arc arc : source) {
-            result.addLast(toEdge(arc));
-        }
+    /** Menelusuri mendalam dengan rekursi: satu jalur diikuti sampai habis dulu. */
+    public SinglyLinkedList<String> dfs(String start) {
+        SinglyLinkedList<String> result = new SinglyLinkedList<>();
+        dfs(indexOf(start), new boolean[names.length], result);
         return result;
     }
 
-    private int find(Object label) {
-        for (int i = 0; i < vertexCount; i++) {
-            if (vertices[i].label.equals(label)) {
+    private void dfs(int current, boolean[] visited, SinglyLinkedList<String> result) {
+        visited[current] = true;
+        result.addLast(names[current]);
+        for (int next = 0; next < names.length; next++) {
+            if (weights[current][next] > 0 && !visited[next]) {
+                dfs(next, visited, result);
+            }
+        }
+    }
+
+    /** Jalur terpendek dengan Dijkstra. List kosong jika tujuan tidak terjangkau. */
+    public SinglyLinkedList<String> shortestPath(String start, String end) {
+        int[] distance = new int[names.length];
+        int[] previous = new int[names.length];
+        boolean[] done = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) {
+            distance[i] = INFINITY;
+            previous[i] = -1;
+        }
+        distance[indexOf(start)] = 0;
+
+        int current = nearest(distance, done);
+        while (current != -1) {
+            done[current] = true;
+            for (int next = 0; next < names.length; next++) {
+                int weight = weights[current][next];
+                if (weight > 0 && distance[current] + weight < distance[next]) {
+                    distance[next] = distance[current] + weight;
+                    previous[next] = current;
+                }
+            }
+            current = nearest(distance, done);
+        }
+
+        SinglyLinkedList<String> path = new SinglyLinkedList<>();
+        if (distance[indexOf(end)] != INFINITY) {
+            for (int i = indexOf(end); i != -1; i = previous[i]) {
+                path.addFirst(names[i]);
+            }
+        }
+        return path;
+    }
+
+    /** Menjumlahkan bobot sisi di sepanjang jalur, misalnya hasil shortestPath. */
+    public int pathLength(SinglyLinkedList<String> path) {
+        int total = 0;
+        String previous = null;
+        for (String name : path) {
+            if (previous != null) {
+                int weight = weights[indexOf(previous)][indexOf(name)];
+                if (weight == 0) {
+                    throw new IllegalArgumentException(previous + " dan " + name + " tidak terhubung");
+                }
+                total += weight;
+            }
+            previous = name;
+        }
+        return total;
+    }
+
+    /**
+     * Minimum spanning tree dengan algoritma Prim, dimulai dari simpul pertama.
+     * Hasilnya graph baru yang hanya berisi sisi terpilih.
+     */
+    public Graph minimumSpanningTree() {
+        Graph tree = new Graph(names);
+        int[] cheapest = new int[names.length];
+        int[] connector = new int[names.length];
+        boolean[] done = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) {
+            cheapest[i] = i == 0 ? 0 : INFINITY;
+        }
+        for (int count = 0; count < names.length; count++) {
+            int current = nearest(cheapest, done);
+            if (current == -1) {
+                throw new IllegalStateException("graph terputus");
+            }
+            done[current] = true;
+            if (current != 0) {
+                tree.connect(names[current], names[connector[current]], cheapest[current]);
+            }
+            for (int next = 0; next < names.length; next++) {
+                int weight = weights[current][next];
+                if (weight > 0 && !done[next] && weight < cheapest[next]) {
+                    cheapest[next] = weight;
+                    connector[next] = current;
+                }
+            }
+        }
+        return tree;
+    }
+
+    /** Jumlah bobot semua sisi. */
+    public int totalWeight() {
+        int total = 0;
+        for (int a = 0; a < names.length; a++) {
+            for (int b = a + 1; b < names.length; b++) {
+                total += weights[a][b];
+            }
+        }
+        return total;
+    }
+
+    /** Daftar sisi, misalnya "A-B(3) B-C(1)". */
+    @Override
+    public String toString() {
+        String text = "";
+        for (int a = 0; a < names.length; a++) {
+            for (int b = a + 1; b < names.length; b++) {
+                if (weights[a][b] > 0) {
+                    text += names[a] + "-" + names[b] + "(" + weights[a][b] + ") ";
+                }
+            }
+        }
+        return text.trim();
+    }
+
+    /** Simpul bernilai terkecil yang belum selesai, atau -1 jika tidak ada. */
+    private int nearest(int[] values, boolean[] done) {
+        int best = -1;
+        for (int i = 0; i < values.length; i++) {
+            if (!done[i] && values[i] != INFINITY && (best == -1 || values[i] < values[best])) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private int indexOf(String name) {
+        for (int i = 0; i < names.length; i++) {
+            if (names[i].equals(name)) {
                 return i;
             }
         }
-        return -1;
+        throw new IllegalArgumentException("simpul tidak ada: " + name);
     }
 }
