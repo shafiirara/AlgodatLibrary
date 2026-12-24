@@ -17,6 +17,11 @@ Library Java sederhana untuk tugas akhir mata kuliah Algoritma dan Struktur Data
 
 Klik nama topik untuk melihat dokumentasi API-nya.
 
+## Laporan
+
+- [Laporan library](laporan/F1D02510040_LaporanLibrary.pdf)
+- [Laporan MIMSE 2026](laporan/F1D02510040_LaporanMIMSE2026.pdf)
+
 ## Cara menjalankan
 
 Butuh JDK 17 atau lebih baru.
