@@ -15,7 +15,7 @@ Library Java sederhana untuk tugas akhir mata kuliah Algoritma dan Struktur Data
 | [Tree](src/rakit/tree) | `BinarySearchTree` | tambah, cari, hapus, empat traversal |
 | [Graph](src/rakit/graph) | `Graph` | BFS, DFS, Dijkstra, Prim |
 
-Klik nama topik untuk melihat dokumentasi API-nya.
+Klik nama topik untuk melihat penjelasan singkatnya. Daftar lengkap semua kelas dan method ada di [Dokumentasi API](API_DOCUMENTATION.md).
 
 ## Laporan
 
@@ -87,6 +87,8 @@ AlgodatLibrary/
 │   ├── graph/     graph
 │   ├── demo/      contoh pemakaian
 │   └── test/      pengujian
+├── laporan/       laporan library dan MIMSE
+├── API_DOCUMENTATION.md
 ├── build.bat      build untuk Windows
 └── build.sh       build untuk Linux dan macOS
 ```
